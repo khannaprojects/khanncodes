@@ -1,4 +1,6 @@
 const dotenv = require('dotenv');
+const os = require('os');
+const path = require('path');
 const { z } = require('zod');
 
 dotenv.config();
@@ -26,7 +28,12 @@ const EnvSchema = z
     BCRYPT_SALT_ROUNDS: z.coerce.number().int().positive().default(10),
     AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
     AUTH_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().positive().default(20),
-    PASSWORD_RESET_TOKEN_TTL_MS: z.coerce.number().int().positive().default(60 * 60 * 1000)
+    PASSWORD_RESET_TOKEN_TTL_MS: z.coerce.number().int().positive().default(60 * 60 * 1000),
+    PDF_STORAGE_DIR: z.string().optional(),
+    PDF_TEMP_DIR: z.string().optional(),
+    LIBREOFFICE_BINARY_PATH: z.string().optional(),
+    QPDF_BINARY_PATH: z.string().optional(),
+    PDF_JOB_QUEUE_NAME: z.string().optional()
   })
   .passthrough();
 
@@ -73,6 +80,12 @@ const refreshTokenCookieDomain = env.REFRESH_TOKEN_COOKIE_DOMAIN
   ? env.REFRESH_TOKEN_COOKIE_DOMAIN.trim()
   : '';
 
+const pdfStorageDir = env.PDF_STORAGE_DIR ? path.resolve(env.PDF_STORAGE_DIR) : path.join(os.tmpdir(), 'pdf-tools-storage');
+const pdfTempDir = env.PDF_TEMP_DIR ? path.resolve(env.PDF_TEMP_DIR) : path.join(os.tmpdir(), 'pdf-tools-temp');
+const libreOfficeBinaryPath = env.LIBREOFFICE_BINARY_PATH ? env.LIBREOFFICE_BINARY_PATH.trim() : '';
+const qpdfBinaryPath = env.QPDF_BINARY_PATH ? env.QPDF_BINARY_PATH.trim() : '';
+const pdfJobQueueName = env.PDF_JOB_QUEUE_NAME ? env.PDF_JOB_QUEUE_NAME.trim() : 'pdf-tools';
+
 module.exports = {
   nodeEnv: env.NODE_ENV,
   host: env.HOST,
@@ -111,6 +124,21 @@ module.exports = {
     },
     passwordReset: {
       tokenTtlMs: env.PASSWORD_RESET_TOKEN_TTL_MS
+    }
+  },
+  pdfTools: {
+    storage: {
+      baseDir: pdfStorageDir,
+      tempDir: pdfTempDir
+    },
+    libreOffice: {
+      binaryPath: libreOfficeBinaryPath || undefined
+    },
+    qpdf: {
+      binaryPath: qpdfBinaryPath || undefined
+    },
+    queue: {
+      name: pdfJobQueueName
     }
   },
   requestBodyLimit: env.REQUEST_BODY_LIMIT,

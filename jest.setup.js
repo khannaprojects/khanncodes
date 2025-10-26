@@ -1,3 +1,9 @@
+const os = require('os');
+const path = require('path');
+
+const defaultPdfStorageDir = path.join(os.tmpdir(), 'pdf-tools-storage');
+const defaultPdfTempDir = path.join(os.tmpdir(), 'pdf-tools-temp');
+
 process.env.NODE_ENV = process.env.NODE_ENV || 'test';
 process.env.PORT = process.env.PORT || '4000';
 process.env.MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/test';
@@ -18,3 +24,7 @@ process.env.BCRYPT_SALT_ROUNDS = process.env.BCRYPT_SALT_ROUNDS || '4';
 process.env.AUTH_RATE_LIMIT_WINDOW_MS = process.env.AUTH_RATE_LIMIT_WINDOW_MS || '60000';
 process.env.AUTH_RATE_LIMIT_MAX_REQUESTS = process.env.AUTH_RATE_LIMIT_MAX_REQUESTS || '100';
 process.env.PASSWORD_RESET_TOKEN_TTL_MS = process.env.PASSWORD_RESET_TOKEN_TTL_MS || `${60 * 60 * 1000}`;
+process.env.PDF_STORAGE_DIR = process.env.PDF_STORAGE_DIR || defaultPdfStorageDir;
+process.env.PDF_TEMP_DIR = process.env.PDF_TEMP_DIR || defaultPdfTempDir;
+process.env.LIBREOFFICE_BINARY_PATH = process.env.LIBREOFFICE_BINARY_PATH || '';
+process.env.QPDF_BINARY_PATH = process.env.QPDF_BINARY_PATH || '';
