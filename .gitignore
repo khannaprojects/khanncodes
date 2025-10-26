@@ -1,0 +1,21 @@
+# Node modules
+node_modules/
+**/node_modules/
+
+# Build outputs
+dist/
+**/dist/
+
+# Environment files
+.env
+.env.*
+
+# Logs
+*.log
+
+# Coverage reports
+coverage/
+**/coverage/
+
+# OS files
+.DS_Store
