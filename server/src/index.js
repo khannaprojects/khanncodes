@@ -3,6 +3,7 @@ const logger = require('./logger');
 const app = require('./app');
 const { connectMongo, disconnectMongo } = require('./lib/mongo');
 const { connectRedis, disconnectRedis } = require('./lib/redis');
+const { startWorkers, stopWorkers } = require('./workers');
 
 let server;
 let shuttingDown = false;
@@ -38,6 +39,8 @@ const start = async (options = {}) => {
     await Promise.all(connectionTasks);
   }
 
+  await startWorkers();
+
   return server;
 };
 
@@ -63,6 +66,7 @@ const shutdown = async (exitCode = 0, options = {}) => {
       });
     }
 
+    await stopWorkers();
     await disconnectMongo();
     await disconnectRedis();
   } catch (error) {

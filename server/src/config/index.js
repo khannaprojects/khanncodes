@@ -33,7 +33,8 @@ const EnvSchema = z
     PDF_TEMP_DIR: z.string().optional(),
     LIBREOFFICE_BINARY_PATH: z.string().optional(),
     QPDF_BINARY_PATH: z.string().optional(),
-    PDF_JOB_QUEUE_NAME: z.string().optional()
+    PDF_JOB_QUEUE_NAME: z.string().optional(),
+    AI_JOB_QUEUE_NAME: z.string().optional()
   })
   .passthrough();
 
@@ -85,6 +86,7 @@ const pdfTempDir = env.PDF_TEMP_DIR ? path.resolve(env.PDF_TEMP_DIR) : path.join
 const libreOfficeBinaryPath = env.LIBREOFFICE_BINARY_PATH ? env.LIBREOFFICE_BINARY_PATH.trim() : '';
 const qpdfBinaryPath = env.QPDF_BINARY_PATH ? env.QPDF_BINARY_PATH.trim() : '';
 const pdfJobQueueName = env.PDF_JOB_QUEUE_NAME ? env.PDF_JOB_QUEUE_NAME.trim() : 'pdf-tools';
+const aiJobQueueName = env.AI_JOB_QUEUE_NAME ? env.AI_JOB_QUEUE_NAME.trim() : 'ai-tasks';
 
 module.exports = {
   nodeEnv: env.NODE_ENV,
@@ -139,6 +141,11 @@ module.exports = {
     },
     queue: {
       name: pdfJobQueueName
+    }
+  },
+  jobs: {
+    aiQueue: {
+      name: aiJobQueueName
     }
   },
   requestBodyLimit: env.REQUEST_BODY_LIMIT,
