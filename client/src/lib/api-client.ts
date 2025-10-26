@@ -1,19 +1,33 @@
 import axios, {
-  type AxiosError,
+  AxiosError,
   type AxiosInstance,
   type InternalAxiosRequestConfig,
 } from 'axios'
 import { toast } from 'sonner'
 
+import type { AuthSession } from '@/store/auth-store'
 import { useAuthStore } from '@/store/auth-store'
 
-type RetryableConfig = InternalAxiosRequestConfig & { retryCount?: number }
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api'
 
 const MAX_RETRY_ATTEMPTS = 3
 const RETRYABLE_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504])
 const RETRY_BASE_DELAY_MS = 500
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api'
+export interface ApiRequestConfig<D = unknown> extends InternalAxiosRequestConfig<D> {
+  retryCount?: number
+  skipAuthRefresh?: boolean
+  suppressGlobalError?: boolean
+  _retry?: boolean
+}
+
+const refreshClient = axios.create({
+  baseURL: API_BASE_URL,
+  withCredentials: true,
+  timeout: 15000,
+})
+
+let refreshPromise: Promise<unknown> | null = null
 
 const createApiClient = (): AxiosInstance => {
   const instance = axios.create({
@@ -22,13 +36,17 @@ const createApiClient = (): AxiosInstance => {
     timeout: 15000,
   })
 
-  instance.interceptors.request.use((config) => {
-    const token = useAuthStore.getState().token
+  instance.interceptors.request.use((config: ApiRequestConfig) => {
+    const csrfToken = useAuthStore.getState().csrfToken
+    const headers = config.headers ?? {}
 
-    if (token) {
-      config.headers = config.headers ?? {}
-      config.headers.Authorization = `Bearer ${token}`
+    headers['X-Requested-With'] = 'XMLHttpRequest'
+
+    if (csrfToken) {
+      headers['X-CSRF-Token'] = csrfToken
     }
+
+    config.headers = headers
 
     return config
   })
@@ -36,11 +54,20 @@ const createApiClient = (): AxiosInstance => {
   instance.interceptors.response.use(
     (response) => response,
     async (error: AxiosError) => {
-      const config = error.config as RetryableConfig | undefined
+      const config = error.config as ApiRequestConfig | undefined
       const status = error.response?.status
 
-      if (status === 401) {
-        useAuthStore.getState().clearToken()
+      if (status === 401 && config && !config.skipAuthRefresh) {
+        try {
+          await scheduleRefresh()
+          if (config.headers) {
+            delete config.headers.Authorization
+          }
+          return instance(config)
+        } catch (refreshError) {
+          useAuthStore.getState().clearSession()
+          return Promise.reject(refreshError)
+        }
       }
 
       if (!config) {
@@ -68,7 +95,7 @@ const createApiClient = (): AxiosInstance => {
       const message =
         (error.response?.data as { message?: string } | undefined)?.message ?? error.message ?? fallbackMessage
 
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && !config.suppressGlobalError) {
         toast.error(message)
       }
 
@@ -77,6 +104,49 @@ const createApiClient = (): AxiosInstance => {
   )
 
   return instance
+}
+
+async function scheduleRefresh() {
+  if (!refreshPromise) {
+    refreshPromise = refreshAuthSession().finally(() => {
+      refreshPromise = null
+    })
+  }
+
+  return refreshPromise
+}
+
+async function refreshAuthSession() {
+  const store = useAuthStore.getState()
+  const csrfToken = store.csrfToken
+
+  try {
+    const response = await refreshClient.post<AuthSession>('/auth/refresh', undefined, {
+      headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : undefined,
+    })
+
+    const session = response.data
+
+    if (session?.user && session?.csrfToken) {
+      store.setSession(session)
+      return session
+    }
+
+    if (session?.csrfToken) {
+      store.setCsrfToken(session.csrfToken)
+      store.setStatus('authenticated')
+      return session
+    }
+
+    if (store.user) {
+      store.setStatus('authenticated')
+    }
+
+    return session
+  } catch (refreshError) {
+    store.clearSession()
+    throw refreshError
+  }
 }
 
 export const apiClient = createApiClient()
