@@ -1,0 +1,27 @@
+[project]
+name = "metadata-dashboard-api"
+version = "0.1.0"
+description = "Metadata dashboard API with retention policies"
+authors = [{ name = "CTO.new" }]
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.110.0,<1.0.0",
+    "uvicorn>=0.23.0,<1.0.0",
+    "pydantic>=2.6.0,<3.0.0",
+    "pymongo>=4.5.0,<5.0.0",
+    "mongomock>=4.1.2",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=7.4.0",
+    "httpx>=0.25.0",
+]
+
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
